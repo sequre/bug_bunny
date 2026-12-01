@@ -431,10 +431,7 @@ BugBunny measures and emits durations automatically — **there is no need to wr
 | `consumer.message_processed` | `duration_s` | Message processing (router + controller + reply). |
 | `consumer.execution_error` | `duration_s` | Elapsed time until the error. |
 
-Credentials are redacted to `[FILTERED]` across all log output, in two layers:
-
-- **By key name** — sensitive keys (`password`, `token`, `secret`, `api_key`, `authorization`, etc.) are matched as substrings, so variants like `user_password` or `accessToken` are covered too.
-- **By value content** — a credential embedded in free text is redacted even when the key name is *not* sensitive. The canonical case: an unexpected exception whose `message` carries `Authorization: "Bearer …"` and reaches the log as `reason=`. Covers HTTP auth schemes, a sensitive key inside the text, and credentials in a URL. `Hash` values are redacted **before** being serialized, so the field stays valid JSON.
+Each event reaches the logger as a `Hash` with the full values, as objects. **The gem does not mask or truncate anything**: hiding sensitive values and capping sizes is the service logger's job (`exis_ray` >= 0.12, ADR-131). The default `logger` is `nil` (no logs): configure `config.logger = Rails.logger`. A plain `Logger` without that formatter writes everything in clear.
 
 ---
 

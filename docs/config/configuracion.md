@@ -54,7 +54,7 @@ Origen `code-default` salvo nota. Consumidor = `configuration.rb` (default en
 | `username` | String | sí (validate!) | `'guest'` | code-default | `:204` | no |
 | `password` | String | sí (validate!) | `'guest'` | code-default | `:205` | **sí** |
 | `vhost` | String | sí (validate!) | `'/'` | code-default | `:206` | no |
-| `logger` | Logger | no | `Logger.new($stdout)` INFO | code-default | `:208` | no |
+| `logger` | Logger | no | `nil` (no loguea) | code-default | `:208` | no |
 | `bunny_logger` | Logger | no | `Logger.new($stdout)` WARN | code-default | `:211` | no |
 | `automatically_recover` | Boolean | no | `true` | code-default | `:213` | no |
 | `network_recovery_interval` | Integer | no | `5` | code-default | `:214` | no |
@@ -139,7 +139,7 @@ del código.
 | Confirms (`nack_raise`/`return_raise`) | integridad de entrega | `false` → NACK/return solo se logea, la llamada retorna `202` (modo legacy, posible pérdida silenciosa) | habilitan el raise de `PublishNacked`/`PublishUnroutable` | elegir entre fail-fast vs best-effort en publish confirmado |
 | Executor de Rails (`consumer_rails_executor`) | aislamiento entre mensajes | `false` dentro de Rails → el estado por hilo (`CurrentAttributes`, conexión de ActiveRecord) pasa de un mensaje al siguiente, salvo que el consumidor envuelva cada mensaje por su cuenta; fuera de Rails no tiene efecto | `true` → el Railtie registra `ConsumerMiddleware::RailsExecutor` **primero** en la cadena (`railtie.rb:44-51`); en Rails ≥ 7.0, un error que escapa del mensaje además se reporta a `Rails.error` (`handled: false`), y la caché de queries de AR queda prendida durante cada mensaje | que cada mensaje empiece limpio, como un job de Sidekiq (#70) |
 | Routing (`controller_namespace`) | seguridad | clase resuelta no subclase de `BugBunny::Controller` → el worker responde **403** + reject (guard anti-RCE, `consumer.rb:375-381`) | acota qué clases son enrutables | superficie de control de RCE |
-| Logging (`logger`/`bunny_logger`/`log_tags`) | observabilidad | — | salida a `$stdout` por default | trazabilidad estructurada |
+| Logging (`logger`/`bunny_logger`/`log_tags`) | observabilidad | — | `logger` sin default (no loguea); `bunny_logger` a `$stdout` | trazabilidad estructurada |
 | Infra (`exchange_options`/`queue_options`) | infraestructura | options incompatibles con el broker → `PreconditionFailed` (vía `CommunicationError`) | defaults globales mergeados por recurso | declaración AMQP por default |
 
 ### g. Ramificadores intra-config

@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### ⚠️ Cambios de conducta — la gema deja de tapar y de recortar (ADR-131)
+- **Cada evento llega al logger como un `Hash` con los valores completos**, como objetos (antes, un string `clave=valor` con los Hash serializados a JSON). Tapar lo sensible y limitar el tamaño es del logger del servicio: `exis_ray` >= 0.12. (#79) — @gedera
+- **Se borró el filtro propio:** `Observability::SENSITIVE_KEYS`, `SENSITIVE_KEYS_ALTERNATION`, `SENSITIVE_VALUE_RULES`, `.sensitive_key?`, `.redact_value` y `.redact_structure`. Medido el 2026-12-01: ningún repo clonado del fleet los usa. (#79)
+- **Sin recortes:** `request_body`, `response_body`, `response_headers`, `payload` y `error_message` van completos (antes 500, 300 y 200 caracteres; `error_message` además cambiaba `"` por `'`). `response_body` y `response_headers` van como objeto, no como JSON recortado. (#79)
+- **Dos claves cambian de nombre:**
+  - `consumer.message_received_body`: `body` → **`request_body`** (en `exis_ray`, `body` es el cuerpo del log).
+  - `consumer.execution_error_backtrace` y `controller.unhandled_exception`: `backtrace` (5 frames unidos con ` | `) → **`exception.stacktrace`** (OpenTelemetry), el backtrace entero unido con `\n`. `exis_ray` lo trata como diagnóstico: si la línea pasa de 8 KB, conserva el principio y corta el final. (#79)
+- **`config.logger` ya no tiene default** (antes `Logger.new($stdout)`): sin configurarlo, la gema no loguea. (#79)
+- **A mirar si consumís:** pasá `config.logger = Rails.logger` con `exis_ray` >= 0.12. Con un `Logger` sin ese formatter, todo se escribe **en claro**. Los servicios con bug_bunny `~> 0.2` y sin `exis_ray` no deben actualizar a esta versión sin sumarlo. Un dashboard que lea `body` o `backtrace` de estos eventos tiene que pasar a `request_body` / `exception.stacktrace`.
+
 ## [5.4.0] - 2026-11-18
 
 ### ⚠️ Cambio de conducta — la gema ya no escribe `CLAUDE.md`

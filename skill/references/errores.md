@@ -37,13 +37,9 @@ rescue BugBunny::Error => e
 end
 ```
 
-> ⚠️ **No loguear `raw_response` crudo.** Puede contener datos sensibles. Sanear
-> antes de Sentry/logs con `Observability.redact_structure` (recorre la
-> estructura: filtra por nombre de clave y también redacta la credencial
-> embebida en el valor). **No replicar la lista de claves** — la canónica es
-> `Observability::SENSITIVE_KEYS`; replicarla la desincroniza (y `pass` bare NO
-> está en ella, a propósito, para no filtrar `passport_number`). La gema entrega
-> el cuerpo crudo a propósito; sanitizar es del consumidor.
+> ⚠️ **`raw_response` llega crudo.** Puede contener datos sensibles: logueálo como
+> `Hash` por el logger del servicio, que es el que tapa (`exis_ray`, ADR-131). No lo
+> mandes a otro sink (Sentry) sin pasar por ese filtro.
 
 Para consumir un envelope estructurado de dominio (ej. `{ error: { code,
 message, details } }`), parsealo en el boundary del servicio desde

@@ -53,7 +53,10 @@ module BugBunny
     # @return [String] Virtual Host de RabbitMQ a utilizar (default: '/').
     attr_accessor :vhost
 
-    # @return [Logger] Instancia del logger para depuración (default: Logger a STDOUT).
+    # @return [Logger, nil] Logger de los eventos de la gema (default: `nil`, no loguea).
+    #   Recibe cada evento como un `Hash` con los valores completos: tapar lo sensible y
+    #   limitar el tamaño es de este logger. En un servicio del fleet, `Rails.logger` con
+    #   `exis_ray` >= 0.12 (ADR-131); un `Logger` sin ese formatter escribe todo en claro.
     attr_accessor :logger
 
     # @return [Logger] Logger específico para el driver Bunny.
@@ -205,8 +208,7 @@ module BugBunny
       @password = 'guest'
       @vhost = '/'
 
-      @logger = Logger.new($stdout)
-      @logger.level = Logger::INFO
+      @logger = nil
 
       @bunny_logger = Logger.new($stdout)
       @bunny_logger.level = Logger::WARN
