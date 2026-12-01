@@ -407,16 +407,14 @@ BugBunny.configure { |config| config.consumer_rails_executor = false }
 
 BugBunny natively implements the [OpenTelemetry semantic conventions for messaging](https://opentelemetry.io/docs/specs/otel/trace/semantic-conventions/messaging/), automatically injecting fields like `messaging_system`, `messaging_operation`, `messaging_destination_name` and `messaging_message_id` into both the AMQP headers and the structured log events.
 
-All internal events are emitted as `key=value` logs compatible with Datadog, CloudWatch, ELK and ExisRay.
+Each internal event reaches the configured logger as a `Hash` (`component`, `event` and its fields). The service logger decides the format: with `exis_ray` >= 0.12 it comes out as one JSON line, with sensitive values masked and sizes capped.
 
 ```
-component=bug_bunny event=producer.publish method=POST path=acct/publish messaging_destination_name=acct_x messaging_routing_key=acct.start.42
-component=bug_bunny event=producer.published method=POST path=acct/publish routing_key=acct.start.42 messaging_message_id=corr-1 duration_s=0.000812
-component=bug_bunny event=producer.confirmed method=POST path=acct/publish routing_key=acct.start.42 publish_duration_s=0.000812 confirm_duration_s=0.012 duration_s=0.013
-component=bug_bunny event=producer.rpc_response_received method=GET path=users/42 duration_s=0.034 messaging_operation=receive
-component=bug_bunny event=consumer.message_processed status=200 duration_s=0.012 messaging_operation=process controller=NodesController action=show
-component=bug_bunny event=consumer.execution_error error_class=RuntimeError error_message="..." duration_s=0.003
-component=bug_bunny event=consumer.connection_error attempt_count=2 retry_in_s=10 error_message="..."
+{"component":"bug_bunny","event":"producer.publish","method":"POST","path":"acct/publish","messaging_destination_name":"acct_x","messaging_routing_key":"acct.start.42"}
+{"component":"bug_bunny","event":"producer.published","method":"POST","path":"acct/publish","routing_key":"acct.start.42","messaging_message_id":"corr-1","duration_s":0.000812}
+{"component":"bug_bunny","event":"producer.rpc_response_received","method":"GET","path":"users/42","duration_s":0.034,"messaging_operation":"receive"}
+{"component":"bug_bunny","event":"consumer.message_processed","status":200,"duration_s":0.012,"messaging_operation":"process","controller":"NodesController","action":"show"}
+{"component":"bug_bunny","event":"consumer.execution_error","error_class":"RuntimeError","error_message":"...","duration_s":0.003}
 ```
 
 ### Internally measured durations

@@ -243,9 +243,9 @@ end
 
 Si `on_return` es `nil` (default), BugBunny logea:
 
-```
-component=bug_bunny event=session.broker_return reply_code=312
-   reply_text="NO_ROUTE" exchange=evt_x routing_key=acct.start body_size=64
+```ruby
+{ component: 'bug_bunny', event: 'session.broker_return', reply_code: 312,
+  reply_text: 'NO_ROUTE', exchange: 'evt_x', routing_key: 'acct.start', body_size: 64 }
 ```
 
 Excepciones del callback se capturan y se logean como `session.on_return_failed` para no romper el hilo I/O de Bunny.

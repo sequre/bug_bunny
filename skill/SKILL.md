@@ -181,7 +181,7 @@ BugBunny mide y emite duraciones automáticamente. **No envolver llamadas a `cli
 | Evento | Nivel | Emitido por | Campos clave |
 |---|---|---|---|
 | `producer.publish` | INFO | `Producer#publish_message` (pre) | `method`, `path`, `messaging_*` |
-| `producer.publish_payload` | INFO | `Producer#publish_message` | `payload` (truncado), `body_size` |
+| `producer.publish_payload` | INFO | `Producer#publish_message` | `payload` (completo), `body_size` |
 | `producer.publish_detail` | DEBUG | `Producer#publish_message` | `exchange_opts` final |
 | `producer.published` | INFO | `Producer#publish_message` (post) | `method`, `path`, `routing_key`, `messaging_message_id`, **`duration_s`** (publish solo) |
 | `producer.confirmed` | INFO | `Producer#confirmed` (post-ACK) | `method`, `path`, `routing_key`, **`publish_duration_s`**, **`confirm_duration_s`**, **`duration_s`** (total) |
@@ -189,7 +189,7 @@ BugBunny mide y emite duraciones automáticamente. **No envolver llamadas a `cli
 | `producer.publish_unroutable` | WARN | `Producer#confirmed` (basic.return) | `path`, `exchange`, `routing_key`, `reply_code`, `reply_text`, `messaging_message_id` |
 | `client.return_raise_ignored` | WARN | `Client#publish` | `delivery_mode`, `mandatory` (cuando `return_raise:true` se pasa sin prereqs) |
 | `producer.rpc_waiting` | DEBUG | `Producer#rpc` | `messaging_message_id`, `timeout_s` |
-| `producer.rpc_response_received` | INFO | `Producer#rpc` (reply recibido) | `method`, `path`, **`duration_s`** (round-trip total), `response_body` |
+| `producer.rpc_response_received` | INFO | `Producer#rpc` (reply recibido) | `method`, `path`, **`duration_s`** (round-trip total), `response_body`, `response_headers` |
 | `producer.rpc_response_orphaned` | WARN | reply listener | `correlation_id` |
 | `consumer.message_received` | INFO | `Consumer#process_message` | `method`, `path`, `messaging_*` |
 | `consumer.message_processed` | INFO | `Consumer#process_message` (post) | `response_status`, **`duration_s`**, `controller`, `action`, `messaging_*` |
