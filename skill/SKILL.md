@@ -193,7 +193,7 @@ BugBunny mide y emite duraciones automáticamente. **No envolver llamadas a `cli
 | `producer.rpc_response_orphaned` | WARN | reply listener | `correlation_id` |
 | `consumer.message_received` | INFO | `Consumer#process_message` | `method`, `path`, `messaging_*` |
 | `consumer.message_processed` | INFO | `Consumer#process_message` (post) | `response_status`, **`duration_s`**, `controller`, `action`, `messaging_*` |
-| `consumer.execution_error` | ERROR | `Consumer#process_message` (rescue) | **`duration_s`**, `error_class`, `error_message` |
+| `consumer.execution_error` | ERROR | `Consumer#process_message` (rescue) | **`duration_s`**, `exception.type`, `exception.message` |
 | `consumer.route_not_found` | WARN | `Consumer#process_message` | `method`, `path` |
 | `consumer.connection_error` | ERROR | `Consumer#subscribe` (retry loop) | `attempt_count`, `retry_in_s`, `error_*` |
 | `session.broker_return` | WARN | `Session` (mandatory unrouted) | `reply_code`, `reply_text`, `exchange`, `routing_key` |

@@ -414,7 +414,7 @@ Each internal event reaches the configured logger as a `Hash` (`component`, `eve
 {"component":"bug_bunny","event":"producer.published","method":"POST","path":"acct/publish","routing_key":"acct.start.42","messaging_message_id":"corr-1","duration_s":0.000812}
 {"component":"bug_bunny","event":"producer.rpc_response_received","method":"GET","path":"users/42","duration_s":0.034,"messaging_operation":"receive"}
 {"component":"bug_bunny","event":"consumer.message_processed","status":200,"duration_s":0.012,"messaging_operation":"process","controller":"NodesController","action":"show"}
-{"component":"bug_bunny","event":"consumer.execution_error","error_class":"RuntimeError","error_message":"...","duration_s":0.003}
+{"component":"bug_bunny","event":"consumer.execution_error","exception.type":"RuntimeError","exception.message":"...","duration_s":0.003}
 ```
 
 ### Internally measured durations

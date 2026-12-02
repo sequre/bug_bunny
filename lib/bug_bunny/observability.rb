@@ -23,12 +23,12 @@ module BugBunny
       nil
     end
 
-    # Genera metadatos estándar para una excepción.
+    # Genera los campos de una excepción con los nombres de OpenTelemetry.
     #
     # @param error [Exception] El objeto de error capturado.
-    # @return [Hash] Hash con error_class y el error_message completo.
+    # @return [Hash] `exception.type` y el `exception.message` completo.
     def exception_metadata(error)
-      { error_class: error.class.name, error_message: error.message }
+      { 'exception.type': error.class.name, 'exception.message': error.message }
     end
 
     # Timestamp del reloj monotónico para calcular duraciones.
