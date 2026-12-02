@@ -407,16 +407,14 @@ BugBunny.configure { |config| config.consumer_rails_executor = false }
 
 BugBunny natively implements the [OpenTelemetry semantic conventions for messaging](https://opentelemetry.io/docs/specs/otel/trace/semantic-conventions/messaging/), automatically injecting fields like `messaging_system`, `messaging_operation`, `messaging_destination_name` and `messaging_message_id` into both the AMQP headers and the structured log events.
 
-All internal events are emitted as `key=value` logs compatible with Datadog, CloudWatch, ELK and ExisRay.
+Each internal event reaches the configured logger as a `Hash` (`component`, `event` and its fields). The service logger decides the format: with `exis_ray` >= 1.0 it comes out as one JSON line, with sensitive values masked and sizes capped.
 
 ```
-component=bug_bunny event=producer.publish method=POST path=acct/publish messaging_destination_name=acct_x messaging_routing_key=acct.start.42
-component=bug_bunny event=producer.published method=POST path=acct/publish routing_key=acct.start.42 messaging_message_id=corr-1 duration_s=0.000812
-component=bug_bunny event=producer.confirmed method=POST path=acct/publish routing_key=acct.start.42 publish_duration_s=0.000812 confirm_duration_s=0.012 duration_s=0.013
-component=bug_bunny event=producer.rpc_response_received method=GET path=users/42 duration_s=0.034 messaging_operation=receive
-component=bug_bunny event=consumer.message_processed status=200 duration_s=0.012 messaging_operation=process controller=NodesController action=show
-component=bug_bunny event=consumer.execution_error error_class=RuntimeError error_message="..." duration_s=0.003
-component=bug_bunny event=consumer.connection_error attempt_count=2 retry_in_s=10 error_message="..."
+{"component":"bug_bunny","event":"producer.publish","method":"POST","path":"acct/publish","messaging_destination_name":"acct_x","messaging_routing_key":"acct.start.42"}
+{"component":"bug_bunny","event":"producer.published","method":"POST","path":"acct/publish","routing_key":"acct.start.42","messaging_message_id":"corr-1","duration_s":0.000812}
+{"component":"bug_bunny","event":"producer.rpc_response_received","method":"GET","path":"users/42","duration_s":0.034,"messaging_operation":"receive"}
+{"component":"bug_bunny","event":"consumer.message_processed","status":200,"duration_s":0.012,"messaging_operation":"process","controller":"NodesController","action":"show"}
+{"component":"bug_bunny","event":"consumer.execution_error","exception.type":"RuntimeError","exception.message":"...","duration_s":0.003}
 ```
 
 ### Internally measured durations
@@ -431,10 +429,7 @@ BugBunny measures and emits durations automatically — **there is no need to wr
 | `consumer.message_processed` | `duration_s` | Message processing (router + controller + reply). |
 | `consumer.execution_error` | `duration_s` | Elapsed time until the error. |
 
-Credentials are redacted to `[FILTERED]` across all log output, in two layers:
-
-- **By key name** — sensitive keys (`password`, `token`, `secret`, `api_key`, `authorization`, etc.) are matched as substrings, so variants like `user_password` or `accessToken` are covered too.
-- **By value content** — a credential embedded in free text is redacted even when the key name is *not* sensitive. The canonical case: an unexpected exception whose `message` carries `Authorization: "Bearer …"` and reaches the log as `reason=`. Covers HTTP auth schemes, a sensitive key inside the text, and credentials in a URL. `Hash` values are redacted **before** being serialized, so the field stays valid JSON.
+Each event reaches the logger as a `Hash` with the full values, as objects. **The gem does not mask or truncate anything**: hiding sensitive values and capping sizes is the service logger's job (`exis_ray` >= 1.0, ADR-131). The default `logger` is `nil` (no logs): configure `config.logger = Rails.logger`. A plain `Logger` without that formatter writes everything in clear.
 
 ---
 

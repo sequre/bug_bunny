@@ -329,7 +329,7 @@ module BugBunny
 
       safe_log(:info, 'consumer.message_received', method: http_method, path: path,
                                                    routing_key: delivery_info.routing_key, **otel_fields)
-      safe_log(:info, 'consumer.message_received_body', body: body&.truncate(500), body_size: body&.size || 0)
+      safe_log(:info, 'consumer.message_received_body', request_body: body, body_size: body&.size || 0)
 
       # ===================================================================
       # 3. Ruteo Declarativo
@@ -411,7 +411,7 @@ module BugBunny
                **otel_fields)
     rescue StandardError => e
       safe_log(:error, 'consumer.execution_error', duration_s: duration_s(start_time), **exception_metadata(e))
-      safe_log(:debug, 'consumer.execution_error_backtrace', backtrace: e.backtrace.first(5).join(' | '))
+      safe_log(:debug, 'consumer.execution_error_backtrace', 'exception.stacktrace': e.backtrace&.join("\n"))
       handle_fatal_error(properties, 500, 'Internal Server Error', e.message, e)
       session.channel.reject(delivery_info.delivery_tag, false)
     end
@@ -427,7 +427,7 @@ module BugBunny
                reply_to: reply_to,
                messaging_message_id: correlation_id,
                response_status: payload[:status],
-               response_body: payload[:body]&.to_json&.truncate(500),
+               response_body: payload[:body],
                response_body_size: payload[:body]&.to_json&.size || 0)
       otel_headers = BugBunny::OTel.messaging_headers(
         operation: 'publish',
