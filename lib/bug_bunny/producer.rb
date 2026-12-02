@@ -175,8 +175,8 @@ module BugBunny
                method: request.method.to_s.upcase, path: request.path,
                messaging_system: 'rabbitmq', messaging_operation: 'receive', messaging_message_id: cid,
                duration_s: duration_s(started_at),
-               response_body: result[:body]&.truncate(500),
-               response_headers: result[:headers]&.to_json&.truncate(300))
+               response_body: result[:body],
+               response_headers: result[:headers])
     end
 
     # @api private
@@ -372,7 +372,7 @@ module BugBunny
       return unless payload.is_a?(String)
 
       safe_log(:info, 'producer.publish_payload',
-               payload: payload.truncate(500),
+               payload: payload,
                payload_class: payload.class.name,
                body_size: request.body.nil? ? 0 : request.body.size)
     end

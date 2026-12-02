@@ -3,323 +3,135 @@
 require 'spec_helper'
 require 'logger'
 
+# Contrato de ADR-131: la gema le pasa al logger un Hash completo y no tapa ni recorta.
+# Tapar y limitar es del logger del servicio (exis_ray >= 1.0).
 RSpec.describe BugBunny::Observability do
-  # Host class mínimo para ejercitar el mixin.
+  # Host mínimo para ejercitar el mixin.
   let(:host_class) do
     Class.new do
       include BugBunny::Observability
-
-      attr_writer :logger
 
       def initialize(logger)
         @logger = logger
       end
 
-      # Expone safe_log públicamente solo para tests.
-      public :safe_log
+      public :safe_log, :exception_metadata
     end
   end
 
-  let(:log_output) { StringIO.new }
-  let(:logger)     { Logger.new(log_output) }
-  let(:host)       { host_class.new(logger) }
+  # Logger espía: guarda lo que recibe del bloque, sin formatear.
+  let(:spy_class) do
+    Class.new do
+      attr_reader :received
 
-  # Extrae el mensaje del log (después del prefijo "D, [timestamp] DEBUG -- :")
-  def last_log_line
-    log_output.string.split("\n").last.to_s.sub(/\A.*?:\s*/, '')
-  end
+      def initialize(enabled: true)
+        @enabled = enabled
+      end
 
-  describe '.redact_value (contenido sensible en texto libre)' do
-    # Complementa a .sensitive_key?: esa mira el NOMBRE de la clave, esta el
-    # CONTENIDO. El caso que motiva la feature es el `message` de una excepción.
-    it 'redacta un Bearer token' do
-      redacted = BugBunny::Observability.redact_value(
-        'undefined method for #<Faraday::Response headers={"Authorization"=>"Bearer eyJhbGciOiJIUzI1NiJ9.abc"}>'
-      )
+      %i[debug info warn error].each do |level|
+        define_method(level) do |&block|
+          return unless @enabled
 
-      expect(redacted).not_to include('eyJhbGciOiJIUzI1NiJ9.abc')
-      expect(redacted).to include('[FILTERED]')
-    end
-
-    it 'redacta un esquema Basic' do
-      redacted = BugBunny::Observability.redact_value('Authorization: Basic dXNlcjpwYXNzd29yZA==')
-
-      expect(redacted).not_to include('dXNlcjpwYXNzd29yZA')
-      expect(redacted).to include('[FILTERED]')
-    end
-
-    it 'redacta el valor cuando la key viaja DENTRO del texto, conservando el nombre' do
-      redacted = BugBunny::Observability.redact_value('connect failed (token=abc123, host=rabbit)')
-
-      expect(redacted).not_to include('abc123')
-      expect(redacted).to include('token=[FILTERED]')
-      # El resto del mensaje sobrevive: la redacción es quirúrgica, no destructiva.
-      expect(redacted).to include('host=rabbit')
-    end
-
-    it 'matchea la key más larga primero (authorization no se parte en auth)' do
-      redacted = BugBunny::Observability.redact_value('authorization: "Bearer-less-secret-value"')
-
-      expect(redacted).not_to include('Bearer-less-secret-value')
-      expect(redacted).to include('authorization=[FILTERED]')
-    end
-
-    it 'redacta credenciales de una URL conservando esquema y host' do
-      redacted = BugBunny::Observability.redact_value('amqp://guest:s3cr3t@rabbit:5672/vhost')
-
-      expect(redacted).not_to include('s3cr3t')
-      expect(redacted).to include('amqp://[FILTERED]@rabbit:5672/vhost')
-    end
-
-    it 'deja intacto un texto sin credenciales' do
-      expect(BugBunny::Observability.redact_value('timeout after 30s on queue acs.rpc'))
-        .to eq('timeout after 30s on queue acs.rpc')
-    end
-
-    it 'no confunde una key no sensible que contiene un substring parecido' do
-      expect(BugBunny::Observability.redact_value('passport_number=AB123'))
-        .to include('AB123')
-    end
-
-    # `_` es word-char: un `\b` antes de la key NO encuentra borde dentro de
-    # `access_token` ni de `accessToken`, y esas variantes se colaban en claro.
-    # Son exactamente las que sensitive_key? cubre a propósito con substring matching.
-    it 'redacta la variante con separador (access_token) conservando el nombre completo' do
-      redacted = BugBunny::Observability.redact_value('request failed access_token=eyJsecret.jwt')
-
-      expect(redacted).not_to include('eyJsecret.jwt')
-      expect(redacted).to include('access_token=[FILTERED]')
-    end
-
-    it 'redacta la variante con prefijo (user_password)' do
-      redacted = BugBunny::Observability.redact_value('invalid params user_password=hunter2')
-
-      expect(redacted).not_to include('hunter2')
-      expect(redacted).to include('user_password=[FILTERED]')
-    end
-
-    it 'redacta la variante camelCase (accessToken)' do
-      redacted = BugBunny::Observability.redact_value('boom accessToken=eyJsecret.jwt')
-
-      expect(redacted).not_to include('eyJsecret.jwt')
-      expect(redacted).to include('accessToken=[FILTERED]')
-    end
-
-    it 'no redacta una key no sensible con sufijo numérico (processing_session_count)' do
-      expect(BugBunny::Observability.redact_value('processing_session_count=5'))
-        .to eq('processing_session_count=5')
+          @received = block.call
+        end
+      end
     end
   end
 
-  describe '.redact_structure (estructura antes de serializar)' do
-    it 'redacta por key interna y deja la forma intacta' do
-      redacted = BugBunny::Observability.redact_structure(
-        'token' => 'abc123', 'host' => 'rabbit'
-      )
+  # Con nombre bajo BugBunny, para que el component se infiera como en la gema.
+  before { stub_const('BugBunny::ObservabilityHost', host_class) }
 
-      expect(redacted).to eq('token' => '[FILTERED]', 'host' => 'rabbit')
-    end
+  let(:spy)  { spy_class.new }
+  let(:host) { host_class.new(spy) }
 
-    it 'recorre Hash anidado y Array' do
-      redacted = BugBunny::Observability.redact_structure(
-        'nested' => { 'api_key' => 'xyz', 'n' => 1 },
-        'list' => ['token=abc123', 'clean']
-      )
+  describe '#safe_log' do
+    it 'le pasa al logger el Hash literal, sin tapar ni serializar (A-01)' do
+      host.safe_log(:info, 'test.event', password: 'p4ss', details: { 'token' => 't0k', 'n' => 1 })
 
-      expect(redacted).to eq(
-        'nested' => { 'api_key' => '[FILTERED]', 'n' => 1 },
-        'list' => ['token=[FILTERED]', 'clean']
+      expect(spy.received).to eq(
+        component: 'bug_bunny', event: 'test.event',
+        password: 'p4ss', details: { 'token' => 't0k', 'n' => 1 }
       )
     end
 
-    it 'no altera numéricos ni booleanos ni nil' do
-      expect(BugBunny::Observability.redact_structure('n' => 1, 'ok' => true, 'x' => nil))
-        .to eq('n' => 1, 'ok' => true, 'x' => nil)
+    it 'no recorta valores largos' do
+      long = 'x' * 2000
+      host.safe_log(:info, 'test.event', request_body: long)
+
+      expect(spy.received[:request_body]).to eq(long)
+    end
+
+    it 'omite los nil y conserva el tipo de los valores (A-02)' do
+      host.safe_log(:info, 'x', reason: nil, status: 200)
+
+      expect(spy.received).not_to have_key(:reason)
+      expect(spy.received[:status]).to eq(200)
+    end
+
+    it 'pone component y event primero' do
+      host.safe_log(:info, 'x', a: 1)
+
+      expect(spy.received.keys.first(2)).to eq(%i[component event])
+    end
+
+    it 'no levanta si el logger falla, y devuelve nil (A-03)' do
+      failing = Object.new
+      def failing.info(*)
+        raise 'logger roto'
+      end
+
+      result = nil
+      expect { result = host_class.new(failing).safe_log(:info, 'x') }.not_to raise_error
+      expect(result).to be_nil
+    end
+
+    it 'no hace nada sin logger, el default (A-04)' do
+      expect(host_class.new(nil).safe_log(:error, 'x', a: 1)).to be_nil
+    end
+
+    it 'no arma el Hash si el nivel está apagado (A-05)' do
+      quiet = host_class.new(spy_class.new(enabled: false))
+      allow(quiet).to receive(:observability_name).and_call_original
+      quiet.safe_log(:debug, 'x', a: 1)
+
+      expect(quiet).not_to have_received(:observability_name)
+    end
+
+    it 'control de A-05: con el nivel prendido, arma el Hash' do
+      allow(host).to receive(:observability_name).and_call_original
+      host.safe_log(:debug, 'x', a: 1)
+
+      expect(host).to have_received(:observability_name).once
+    end
+
+    it 'con un Logger común sin el formatter de exis_ray, el valor sale en claro (A-06)' do
+      io = StringIO.new
+      host_class.new(Logger.new(io)).safe_log(:info, 'e', password: 'p4ss')
+
+      expect(io.string).to include('p4ss')
+      expect(io.string).not_to include('[FILTERED]')
     end
   end
 
-  describe '#safe_log — redacción por contenido' do
-    # El caso real: el nombre de la clave NO es sensible (`reason`), así que el
-    # filtro por-clave lo deja pasar; la credencial va en el valor.
-    it 'filtra una credencial embebida en el valor de una key NO sensible' do
-      host.safe_log(:error, 'unhandled_exception',
-                    reason: 'NoMethodError on headers {"Authorization"=>"Bearer eyJsupersecret.jwt"}')
+  describe '#exception_metadata' do
+    let(:message) { "a \"quoted\" #{'x' * 300}" }
+    let(:error) { RuntimeError.new(message) }
 
-      expect(last_log_line).not_to include('eyJsupersecret.jwt')
-      expect(last_log_line).to include('[FILTERED]')
-    end
-
-    it 'filtra dentro de un Hash serializado (las keys internas no pasan por sensitive_key?)' do
-      host.safe_log(:error, 'unhandled_exception', details: { 'token' => 'abc123xyz' })
-
-      expect(last_log_line).not_to include('abc123xyz')
-      expect(last_log_line).to include('[FILTERED]')
-    end
-
-    # La redacción no puede costar la estructura: quien consume el log parsea este campo
-    # como JSON, y un objeto roto le hace perder TODOS los pares, no solo el redactado.
-    it 'mantiene el campo Hash como JSON parseable después de redactar' do
-      host.safe_log(:error, 'unhandled_exception',
-                    details: { 'token' => 'abc123xyz', 'host' => 'rabbit',
-                               'nested' => { 'api_key' => 'xyz789', 'n' => 1 } })
-
-      field = last_log_line[/details=(\S+)/, 1]
-
-      expect { JSON.parse(field) }.not_to raise_error
-      expect(JSON.parse(field)).to eq(
-        'token' => '[FILTERED]', 'host' => 'rabbit',
-        'nested' => { 'api_key' => '[FILTERED]', 'n' => 1 }
+    it 'usa los nombres de OpenTelemetry, con el mensaje completo (B-01)' do
+      expect(host.exception_metadata(error)).to eq(
+        'exception.type': 'RuntimeError', 'exception.message': message
       )
     end
 
-    it 'no altera un valor numérico' do
-      host.safe_log(:info, 'done', duration_s: 1.5, status: 200)
-
-      expect(last_log_line).to include('duration_s=1.5', 'status=200')
-    end
-
-    it 'preserva el resto de la línea (component, event y campos limpios)' do
-      host.safe_log(:error, 'request_error', kind: 'unavailable', reason: 'ACS down')
-
-      line = last_log_line
-      expect(line).to include('event=request_error', 'kind=unavailable')
-      expect(line).to include('reason="ACS down"')
+    it 'no deja los nombres viejos (B-02)' do
+      expect(host.exception_metadata(error).keys).not_to include(:error_class, :error_message)
     end
   end
 
-  describe '.sensitive_key? (módulo público)' do
-    subject(:sensitive?) { BugBunny::Observability.method(:sensitive_key?) }
-
-    context 'keys símbolo' do
-      it 'filtra :password' do
-        expect(BugBunny::Observability.sensitive_key?(:password)).to be(true)
-      end
-
-      it 'filtra :token' do
-        expect(BugBunny::Observability.sensitive_key?(:token)).to be(true)
-      end
-
-      it 'filtra :secret' do
-        expect(BugBunny::Observability.sensitive_key?(:secret)).to be(true)
-      end
-
-      it 'filtra :api_key' do
-        expect(BugBunny::Observability.sensitive_key?(:api_key)).to be(true)
-      end
-
-      it 'filtra :auth' do
-        expect(BugBunny::Observability.sensitive_key?(:auth)).to be(true)
-      end
-    end
-
-    context 'keys string' do
-      it 'filtra "password"' do
-        expect(BugBunny::Observability.sensitive_key?('password')).to be(true)
-      end
-
-      it 'filtra "Authorization" (case-insensitive)' do
-        expect(BugBunny::Observability.sensitive_key?('Authorization')).to be(true)
-      end
-
-      it 'filtra "X-Api-Key" (case-insensitive)' do
-        expect(BugBunny::Observability.sensitive_key?('X-Api-Key')).to be(true)
-      end
-    end
-
-    context 'partial matches' do
-      it 'filtra "user_password"' do
-        expect(BugBunny::Observability.sensitive_key?('user_password')).to be(true)
-      end
-
-      it 'filtra "access_token"' do
-        expect(BugBunny::Observability.sensitive_key?('access_token')).to be(true)
-      end
-
-      it 'filtra "refresh_token"' do
-        expect(BugBunny::Observability.sensitive_key?('refresh_token')).to be(true)
-      end
-
-      it 'filtra "accessToken" (camelCase)' do
-        expect(BugBunny::Observability.sensitive_key?('accessToken')).to be(true)
-      end
-
-      it 'filtra "password2"' do
-        expect(BugBunny::Observability.sensitive_key?('password2')).to be(true)
-      end
-
-      it 'filtra "csrf_token"' do
-        expect(BugBunny::Observability.sensitive_key?('csrf_token')).to be(true)
-      end
-
-      it 'filtra "csrftoken"' do
-        expect(BugBunny::Observability.sensitive_key?('csrftoken')).to be(true)
-      end
-
-      it 'filtra "db_credentials"' do
-        expect(BugBunny::Observability.sensitive_key?('db_credentials')).to be(true)
-      end
-
-      it 'filtra "private_key"' do
-        expect(BugBunny::Observability.sensitive_key?('private_key')).to be(true)
-      end
-
-      it 'filtra "session_id"' do
-        expect(BugBunny::Observability.sensitive_key?('session_id')).to be(true)
-      end
-    end
-
-    context 'sin falsos positivos' do
-      it 'no filtra "username"' do
-        expect(BugBunny::Observability.sensitive_key?('username')).to be(false)
-      end
-
-      it 'no filtra "user_email"' do
-        expect(BugBunny::Observability.sensitive_key?('user_email')).to be(false)
-      end
-
-      it 'no filtra "passport_number"' do
-        expect(BugBunny::Observability.sensitive_key?('passport_number')).to be(false)
-      end
-
-      it 'no filtra "status"' do
-        expect(BugBunny::Observability.sensitive_key?('status')).to be(false)
-      end
-
-      it 'no filtra "duration_s"' do
-        expect(BugBunny::Observability.sensitive_key?('duration_s')).to be(false)
-      end
-    end
-  end
-
-  describe '#safe_log — filtrado en el output' do
-    it 'reemplaza el valor de una key sensible con [FILTERED]' do
-      host.safe_log(:info, 'test.event', password: 'secret123')
-      expect(last_log_line).to include('password=[FILTERED]')
-      expect(last_log_line).not_to include('secret123')
-    end
-
-    it 'filtra keys string sensibles' do
-      host.safe_log(:info, 'test.event', 'Authorization' => 'Bearer xyz')
-      expect(last_log_line).to include('Authorization=[FILTERED]')
-      expect(last_log_line).not_to include('Bearer xyz')
-    end
-
-    it 'filtra partial match en key' do
-      host.safe_log(:info, 'test.event', user_password: 'hunter2')
-      expect(last_log_line).to include('user_password=[FILTERED]')
-    end
-
-    it 'no filtra keys no sensibles' do
-      host.safe_log(:info, 'test.event', username: 'gabriel')
-      expect(last_log_line).to include('username=gabriel')
-    end
-
-    it 'filtra múltiples keys sensibles en el mismo log' do
-      host.safe_log(:info, 'test.event', token: 'abc', status: 'ok', secret: 'xyz')
-      line = last_log_line
-      expect(line).to include('token=[FILTERED]')
-      expect(line).to include('secret=[FILTERED]')
-      expect(line).to include('status=ok')
+  describe 'API borrada' do
+    it 'ya no expone el filtro propio' do
+      expect(described_class).not_to respond_to(:sensitive_key?, :redact_value, :redact_structure)
+      expect(defined?(described_class::SENSITIVE_KEYS)).to be_nil
     end
   end
 end

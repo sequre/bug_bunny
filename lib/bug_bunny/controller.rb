@@ -218,7 +218,7 @@ module BugBunny
       end
 
       # Fallback genérico si la excepción no fue mapeada
-      safe_log(:error, 'controller.unhandled_exception', backtrace: exception.backtrace.first(5).join(' | '),
+      safe_log(:error, 'controller.unhandled_exception', 'exception.stacktrace': exception.backtrace&.join("\n"),
                                                          **exception_metadata(exception))
 
       {

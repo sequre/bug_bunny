@@ -22,16 +22,10 @@ module BugBunny
     #   como llegó por el wire. `nil` para errores que no provienen de una
     #   respuesta RPC (ej: {CommunicationError}, {ConfigurationError}).
     #
-    # @note **No loguear ni enviar a sinks (Sentry/logs) sin sanitizar.** El
-    #   cuerpo crudo puede contener datos sensibles (p. ej. en `details`). La
-    #   lista canónica de claves sensibles es
-    #   {BugBunny::Observability::SENSITIVE_KEYS} — no la repliques acá ni en el
-    #   consumidor: se desincroniza (ojo que `pass` bare NO está en la lista, a
-    #   propósito, para no filtrar `passport_number`). Para sanear, reusá
-    #   {BugBunny::Observability.sensitive_key?} (filtra por NOMBRE de clave) y
-    #   {BugBunny::Observability.redact_structure} (recorre la estructura y
-    #   además redacta credenciales embebidas en el VALOR). La gema entrega el
-    #   cuerpo crudo a propósito; sanitizarlo es responsabilidad del consumidor.
+    # @note **No lo mandes a un sink (Sentry, un log) sin pasar por el filtro.** El
+    #   cuerpo crudo puede contener datos sensibles (p. ej. en `details`). La gema lo
+    #   entrega crudo a propósito: logueálo como `Hash` por el logger del servicio,
+    #   que es el que tapa lo sensible (`exis_ray`, ADR-131).
     attr_accessor :raw_response
 
     # @return [Integer, nil] El código de estado de la respuesta que originó el
