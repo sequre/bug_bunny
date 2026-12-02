@@ -77,15 +77,23 @@ RSpec.describe BugBunny::Session do
     let(:properties) { double('properties') }
     let(:body) { '{"a":1}' }
 
+    # Lo que recibe el logger: [severidad, Hash del evento].
+    let(:logged) { [] }
+
     before do
-      # Logger en memoria para inspeccionar el default
-      @log_io = StringIO.new
-      BugBunny.configuration.logger = Logger.new(@log_io)
+      @prev_logger = BugBunny.configuration.logger
+      entries = logged
+      BugBunny.configuration.logger = Logger.new(StringIO.new).tap do |l|
+        l.formatter = lambda do |severity, _time, _prog, msg|
+          entries << [severity, msg]
+          ''
+        end
+      end
       BugBunny.configuration.on_return = nil
     end
 
     after do
-      BugBunny.configuration.logger = Logger.new($stdout).tap { |l| l.level = Logger::INFO }
+      BugBunny.configuration.logger = @prev_logger
       BugBunny.configuration.on_return = nil
     end
 
@@ -134,11 +142,9 @@ RSpec.describe BugBunny::Session do
       exchange = session.exchange(name: 'evt_x', type: 'topic')
       exchange.fire_return(return_info, properties, body)
 
-      log = @log_io.string
-      expect(log).to include('event=session.broker_return')
-      expect(log).to include('reply_code=312')
-      expect(log).to include('routing_key=unbound.key')
-      expect(log).to include('body_size=7')
+      severity, event = logged.find { |_, msg| msg[:event] == 'session.broker_return' }
+      expect(severity).to eq('WARN')
+      expect(event).to include(reply_code: 312, routing_key: 'unbound.key', body_size: 7)
     end
 
     it 'no propaga excepciones del callback de usuario' do
@@ -147,7 +153,8 @@ RSpec.describe BugBunny::Session do
       exchange = session.exchange(name: 'evt_x', type: 'topic')
 
       expect { exchange.fire_return(return_info, properties, body) }.not_to raise_error
-      expect(@log_io.string).to include('event=session.on_return_failed')
+      failed = logged.map(&:last).find { |msg| msg[:event] == 'session.on_return_failed' }
+      expect(failed).to include('exception.type': 'RuntimeError', 'exception.message': 'boom')
     end
   end
 

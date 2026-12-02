@@ -19,6 +19,8 @@ module BugBunny
   #   client.publish('acct.start', exchange: 'acct_x', body: payload,
   #                  confirmed: true, mandatory: true, confirm_timeout: 0.5)
   class Client
+    include BugBunny::Observability
+
     # @return [ConnectionPool] El pool de conexiones subyacente a RabbitMQ.
     attr_reader :pool
 
@@ -51,6 +53,7 @@ module BugBunny
       raise ArgumentError, "BugBunny::Client requiere un 'pool:'" if pool.nil?
 
       @pool = pool
+      @logger = BugBunny.configuration.logger
       @stack = BugBunny::Middleware::Stack.new
       @delivery_mode = :rpc
       yield(@stack) if block_given?
@@ -257,11 +260,9 @@ module BugBunny
       return unless request.return_raise == true
       return if request.delivery_mode == :confirmed && request.mandatory
 
-      BugBunny.configuration.logger&.warn do
-        'component=bug_bunny event=client.return_raise_ignored ' \
-          'reason=requires_confirmed_and_mandatory ' \
-          "delivery_mode=#{request.delivery_mode} mandatory=#{!!request.mandatory}"
-      end
+      safe_log(:warn, 'client.return_raise_ignored', reason: 'requires_confirmed_and_mandatory',
+                                                     delivery_mode: request.delivery_mode,
+                                                     mandatory: request.mandatory ? true : false)
     end
 
     # Recupera o crea la Session asociada al slot de conexión dado.

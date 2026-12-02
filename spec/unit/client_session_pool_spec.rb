@@ -216,11 +216,23 @@ RSpec.describe BugBunny::Client, 'session pooling' do
   end
 
   describe 'warn_return_raise_misuse' do
-    let(:log_io) { StringIO.new }
+    # Los Hash que recibe el logger, sin formatear.
+    let(:logged) { [] }
 
     before do
       @prev_logger = BugBunny.configuration.logger
-      BugBunny.configuration.logger = Logger.new(log_io).tap { |l| l.level = Logger::WARN }
+      entries = logged
+      BugBunny.configuration.logger = Logger.new(StringIO.new).tap do |l|
+        l.level = Logger::WARN
+        l.formatter = lambda do |_severity, _time, _prog, msg|
+          entries << msg
+          ''
+        end
+      end
+    end
+
+    def warnings
+      logged.select { |msg| msg[:event] == 'client.return_raise_ignored' }
     end
 
     after do
@@ -239,8 +251,10 @@ RSpec.describe BugBunny::Client, 'session pooling' do
       client.publish('foo', exchange: 'x', exchange_type: 'direct',
                             return_raise: true, mandatory: true)
 
-      expect(log_io.string).to include('event=client.return_raise_ignored')
-      expect(log_io.string).to include('delivery_mode=publish')
+      expect(warnings).to contain_exactly(
+        a_hash_including(component: 'bug_bunny', reason: 'requires_confirmed_and_mandatory',
+                         delivery_mode: :publish, mandatory: true)
+      )
     end
 
     it 'logea warning cuando return_raise:true se pasa sin mandatory' do
@@ -250,8 +264,7 @@ RSpec.describe BugBunny::Client, 'session pooling' do
       client.publish('foo', exchange: 'x', exchange_type: 'direct',
                             return_raise: true, confirmed: true)
 
-      expect(log_io.string).to include('event=client.return_raise_ignored')
-      expect(log_io.string).to include('mandatory=false')
+      expect(warnings).to contain_exactly(a_hash_including(mandatory: false))
     end
 
     it 'NO logea warning cuando confirmed+mandatory se setean via block API' do
@@ -263,7 +276,7 @@ RSpec.describe BugBunny::Client, 'session pooling' do
         req.mandatory = true
       end
 
-      expect(log_io.string).not_to include('client.return_raise_ignored')
+      expect(warnings).to be_empty
     end
 
     it 'NO logea warning cuando return_raise no fue seteado per-request (deja el default global)' do
@@ -273,7 +286,7 @@ RSpec.describe BugBunny::Client, 'session pooling' do
       # Default global es true, pero el caller no fue explícito → no warneamos
       client.publish('foo', exchange: 'x', exchange_type: 'direct')
 
-      expect(log_io.string).not_to include('client.return_raise_ignored')
+      expect(warnings).to be_empty
     end
 
     it 'NO logea warning cuando confirmed+mandatory+return_raise:true coexisten' do
@@ -283,7 +296,7 @@ RSpec.describe BugBunny::Client, 'session pooling' do
       client.publish('foo', exchange: 'x', exchange_type: 'direct',
                             confirmed: true, mandatory: true, return_raise: true)
 
-      expect(log_io.string).not_to include('client.return_raise_ignored')
+      expect(warnings).to be_empty
     end
   end
 
