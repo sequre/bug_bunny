@@ -11,6 +11,7 @@
   - `consumer.message_received_body`: `body` → **`request_body`** (en `exis_ray`, `body` es el cuerpo del log).
   - `consumer.execution_error_backtrace` y `controller.unhandled_exception`: `backtrace` (5 frames unidos con ` | `) → **`exception.stacktrace`** (OpenTelemetry), el backtrace entero unido con `\n`. `exis_ray` lo trata como diagnóstico: si la línea pasa de 8 KB, conserva el principio y corta el final. (#79)
 - **`config.logger` ya no tiene default** (antes `Logger.new($stdout)`): sin configurarlo, la gema no loguea. (#79)
+- **Piso de Rails 7.0 y Ruby 2.7** (#67): `activemodel` y `activesupport` pasan de `>= 6.1` a `>= 7.0`, y `required_ruby_version` de `>= 2.6.0` a `>= 2.7.0`. `Resource` hace `include ActiveModel::API`, que recién existe en Rails 7.0: con Rails 6.1 la app reventaba al arrancar (`uninitialized constant ActiveModel::API`). Ahora el error lo da `bundle install`. — @gedera
 - **A mirar si consumís:** pasá `config.logger = Rails.logger` con `exis_ray` >= 1.0. Con un `Logger` sin ese formatter, todo se escribe **en claro**. Los servicios con bug_bunny `~> 0.2` y sin `exis_ray` no deben actualizar a esta versión sin sumarlo. Un dashboard que lea `body`, `backtrace`, `error_class` o `error_message` de estos eventos tiene que pasar a `request_body`, `exception.stacktrace`, `exception.type` o `exception.message`.
 
 ## [5.4.0] - 2026-11-18
