@@ -493,7 +493,7 @@ end
 
 Artefactos de detalle (modelo `dev-*`, RFC-001). El README indexa; no duplica.
 
-Anclado a `v5.4.0`.
+Anclado a `v6.0.0`.
 
 | Capa | Artefacto | Estado |
 |---|---|---|

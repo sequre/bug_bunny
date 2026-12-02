@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    bug_bunny (5.4.0)
+    bug_bunny (6.0.0)
       activemodel (>= 7.0)
       activesupport (>= 7.0)
       bunny (~> 2.24)

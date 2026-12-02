@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [6.0.0] - 2026-12-02
 
 ### ⚠️ Cambios de conducta — la gema deja de tapar y de recortar (ADR-131)
 - **Cada evento llega al logger como un `Hash` con los valores completos**, como objetos (antes, un string `clave=valor` con los Hash serializados a JSON). Tapar lo sensible y limitar el tamaño es del logger del servicio: `exis_ray` >= 1.0. (#79) — @gedera
