@@ -56,7 +56,7 @@ module BugBunny
     # @return [Logger, nil] Logger de los eventos de la gema (default: `nil`, no loguea).
     #   Recibe cada evento como un `Hash` con los valores completos: tapar lo sensible y
     #   limitar el tamaño es de este logger. En un servicio del fleet, `Rails.logger` con
-    #   `exis_ray` >= 0.12 (ADR-131); un `Logger` sin ese formatter escribe todo en claro.
+    #   `exis_ray` >= 1.0 (ADR-131); un `Logger` sin ese formatter escribe todo en claro.
     attr_accessor :logger
 
     # @return [Logger] Logger específico para el driver Bunny.

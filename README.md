@@ -407,7 +407,7 @@ BugBunny.configure { |config| config.consumer_rails_executor = false }
 
 BugBunny natively implements the [OpenTelemetry semantic conventions for messaging](https://opentelemetry.io/docs/specs/otel/trace/semantic-conventions/messaging/), automatically injecting fields like `messaging_system`, `messaging_operation`, `messaging_destination_name` and `messaging_message_id` into both the AMQP headers and the structured log events.
 
-Each internal event reaches the configured logger as a `Hash` (`component`, `event` and its fields). The service logger decides the format: with `exis_ray` >= 0.12 it comes out as one JSON line, with sensitive values masked and sizes capped.
+Each internal event reaches the configured logger as a `Hash` (`component`, `event` and its fields). The service logger decides the format: with `exis_ray` >= 1.0 it comes out as one JSON line, with sensitive values masked and sizes capped.
 
 ```
 {"component":"bug_bunny","event":"producer.publish","method":"POST","path":"acct/publish","messaging_destination_name":"acct_x","messaging_routing_key":"acct.start.42"}
@@ -429,7 +429,7 @@ BugBunny measures and emits durations automatically — **there is no need to wr
 | `consumer.message_processed` | `duration_s` | Message processing (router + controller + reply). |
 | `consumer.execution_error` | `duration_s` | Elapsed time until the error. |
 
-Each event reaches the logger as a `Hash` with the full values, as objects. **The gem does not mask or truncate anything**: hiding sensitive values and capping sizes is the service logger's job (`exis_ray` >= 0.12, ADR-131). The default `logger` is `nil` (no logs): configure `config.logger = Rails.logger`. A plain `Logger` without that formatter writes everything in clear.
+Each event reaches the logger as a `Hash` with the full values, as objects. **The gem does not mask or truncate anything**: hiding sensitive values and capping sizes is the service logger's job (`exis_ray` >= 1.0, ADR-131). The default `logger` is `nil` (no logs): configure `config.logger = Rails.logger`. A plain `Logger` without that formatter writes everything in clear.
 
 ---
 
