@@ -15,7 +15,7 @@
 
 Suite principal **RSpec** (`spec/`, 27 specs: 18 unit + 8 integration + 1 rails). Tarea
 `:test` legacy de **Minitest** (`test/`, 2 archivos) fuera del default y del CI.
-CI corre `bundle exec rake` en Ruby 3.4.4: el default corre `:spec` y `spec:rails`, cada una en
+CI corre `bundle exec rake` en Ruby 3.4: el default corre `:spec` y `spec:rails`, cada una en
 su proceso. `bundle exec rspec` pelado corre `spec/` sin Rails: `.rspec` excluye `spec/rails/` salvo que se lo pida
 explícitamente (`bundle exec rspec spec/rails` la corre, en su propio proceso). Sin coverage tool
 configurado.
@@ -43,7 +43,7 @@ Sin tags declarados (`:slow`/`:js`) en la config de RSpec.
 | solo integration | `bundle exec rake spec:integration` | `spec/integration/**/*_spec.rb` (requiere broker) |
 | Railtie (Rails) | `bundle exec rake spec:rails` | `spec/rails/**/*_spec.rb`, en su propio proceso (Rails se inicializa una vez por proceso); equivale a `bundle exec rspec spec/rails` |
 | Minitest legacy | `bundle exec rake test` | `test/**/*_test.rb` |
-| CI | `.github/workflows/main.yml` → `bundle exec rake` | matrix Ruby `3.4.4`, `ruby/setup-ruby@v1` + `bundler-cache`, on push `main` + PR |
+| CI | `.github/workflows/main.yml` → `bundle exec rake` | matrix Ruby `3.4`, `ruby/setup-ruby@v1` + `bundler-cache`, on push `main` + PR |
 
 > Las tareas RSpec corren con `--require spec_helper` (`Rakefile`), salvo `spec:rails`, que
 > carga su propio `spec/rails/rails_helper.rb`.
