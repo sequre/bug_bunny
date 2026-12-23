@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Correcciones
+- **Después de un error de canal, los RPC siguientes de esa conexión vuelven a recibir su respuesta.** El `Producer` se suscribía una sola vez a `amq.rabbitmq.reply-to`; si la sesión reemplazaba el canal (p. ej. por un `PRECONDITION_FAILED` o un exchange borrado), todos los RPC que salían por esa conexión terminaban en `BugBunny::RequestTimeout` hasta reiniciar el proceso. Ahora se suscribe de nuevo cuando el canal cambia. La reconexión automática de Bunny no cambia: conserva el canal y un solo consumidor. (#81) — @Pslp
+
+### Tests
+- `reply_listener_spec` (integración: error de canal y reconexión) y un caso nuevo en `producer_spec` (unitario). Los dos que prueban el error de canal fallan sin el arreglo. (#81) — @Pslp
+
 ## [6.0.0] - 2026-12-02
 
 ### ⚠️ Cambios de conducta — la gema deja de tapar y de recortar (ADR-131)

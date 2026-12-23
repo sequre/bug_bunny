@@ -1,6 +1,6 @@
 # Comportamiento — bug_bunny
 
-> meta: artefacto `comportamiento` · RFC-007 (cadencia incremental default / completo on-demand) · generado dev-enrich 1.3.0 (backfill on-demand) · anclado a `67cca83` (squash de #71 en `main`; antes `35b075a`) · cobertura: completa (8 flujos) · verificado por humano 2026-05-18 (base) · 2026-05-26 (refresco scoped: contrato de error wrapping post-#49) — incremento 2026-09-28 (#64, flujo `drain` + re-mapeo de `file:line`): escrito por el agente, **sin verificación humana todavía** — incremento 2026-10-16 (#70, flujo «Executor de Rails alrededor de cada mensaje»; re-anclado a `67cca83` en el release 5.3.0): escrito por el agente, **sin verificación humana todavía**
+> meta: artefacto `comportamiento` · RFC-007 (cadencia incremental default / completo on-demand) · generado dev-enrich 1.3.0 (backfill on-demand) · anclado a `67cca83` (squash de #71 en `main`; antes `35b075a`) · cobertura: completa (8 flujos) · verificado por humano 2026-05-18 (base) · 2026-05-26 (refresco scoped: contrato de error wrapping post-#49) — incremento 2026-09-28 (#64, flujo `drain` + re-mapeo de `file:line`): escrito por el agente, **sin verificación humana todavía** — incremento 2026-10-16 (#70, flujo «Executor de Rails alrededor de cada mensaje»; re-anclado a `67cca83` en el release 5.3.0): escrito por el agente, **sin verificación humana todavía** — incremento 2026-12-23 (#81, flujo «RPC síncrono»: re-suscripción al cambiar el canal): escrito por el agente, **sin verificación humana todavía**
 
 ## 1. Resumen
 
@@ -52,7 +52,9 @@ sequenceDiagram
     P-->>CL: response hidratada
     Note over P: bloqueo L122 · timeout → RequestTimeout L124
 ```
-Contexto: `client.rb:97-101` → `producer.rb:103-134` (bloqueo L122) → reply listener `producer.rb:405-424` → `consumer.rb:400,425-446`.
+Contexto: `client.rb:97-101` → `producer.rb:103-134` (bloqueo L122) → reply listener `producer.rb:409-429` → `consumer.rb:400,425-446`.
+
+**Si el canal cambia:** el consumidor de respuestas vive en el canal donde se creó. Cuando un error de canal hace que `Session#channel` abra otro (`session.rb:92-106`), el RPC siguiente se suscribe de nuevo antes de publicar (`producer.rb:409-429`). Ante un corte de red, Bunny recupera el mismo canal con su consumidor y no hay segunda suscripción. **Límite:** si el canal cae entre la suscripción y el publish, ese RPC termina en `RequestTimeout`; el siguiente ya responde.
 
 ### Flujo: Fire-and-forget
 Publica y retorna `{ 'status' => 202 }` sin esperar broker ni consumer.

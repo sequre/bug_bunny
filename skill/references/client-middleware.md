@@ -68,7 +68,7 @@ El `Producer` es usado internamente por el `Client`. Implementa tres patrones de
 
 - Usa `amq.rabbitmq.reply-to` (direct reply-to pattern).
 - Tracking de `correlation_id` en `Concurrent::Map` (thread-safe).
-- Reply listener (`basic_consume`) auto-iniciado en el primer RPC.
+- Reply listener (`basic_consume`) auto-iniciado en el primer RPC, uno por canal: si un error de canal hace que la sesión abra otro, el RPC siguiente se suscribe de nuevo.
 - Double-checked locking mutex para seguridad del listener.
 - Timeout lanza `BugBunny::RequestTimeout`.
 - **Emite `producer.rpc_response_received` (INFO) con `duration_s` = round-trip total** (publish + procesamiento remoto + reply). No medir en código de aplicación.
