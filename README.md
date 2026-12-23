@@ -502,7 +502,7 @@ Anclado a `v6.0.0`.
 | Configuración | [docs/config/configuracion.md](docs/config/configuracion.md) | §a-§e/§i estructura + §f/§g/§h enrich — completa |
 | Dependencias consumidas | [docs/consumed/rabbitmq.md](docs/consumed/rabbitmq.md) | §a/§b/§d estructura + §c/§e enrich |
 | Errores | [docs/errors/errors.md](docs/errors/errors.md) | §a/§b/§d completas; §c política inferida (verificación humana pendiente) |
-| Test | [docs/test/testing.md](docs/test/testing.md) | §a-§h — 18 unit / 8 integration / 1 rails (`spec/rails/`, en su propio proceso) |
+| Test | [docs/test/testing.md](docs/test/testing.md) | §a-§h — 19 unit / 9 integration / 3 rails (`spec/rails/`, en su propio proceso) |
 | Release | [docs/release/release.md](docs/release/release.md) | completa (régimen gema: build→publish; §e/f/g n/a) |
 | Datos | — | n/a — gema sin DB (sin schema/models) |
 | Eventos | — | n/a — la gema **es** el transporte; no declara catálogo de eventos de dominio propio |
