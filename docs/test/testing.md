@@ -5,6 +5,7 @@
 > `spec/spec_helper.rb`, `spec/support/integration_helper.rb`,
 > `.github/workflows/main.yml`, `CHANGELOG.md` · fecha 2026-07-22 · cobertura:
 > §a-§d (estructura) + §e-§h (enrich, anclado a specs/CHANGELOG) completas.
+> Incremento 2026-12-23 (#85): versión de Ruby del CI (3.4.4 → 3.4), del árbol de este PR: re-anclar al SHA del squash al mergear.
 
 ## 1. Resumen
 
