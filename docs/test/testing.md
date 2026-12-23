@@ -10,7 +10,7 @@
 
 Suite principal **RSpec** (`spec/`, 23 specs: 16 unit + 7 integration). Tarea
 `:test` legacy de **Minitest** (`test/`, 2 archivos) fuera del default y del CI.
-CI corre `bundle exec rake` (= `:spec`) en Ruby 3.4.4. Sin coverage tool
+CI corre `bundle exec rake` (= `:spec`) en Ruby 3.4. Sin coverage tool
 configurado.
 
 ## 2. Cuerpo
@@ -33,7 +33,7 @@ Sin tags declarados (`:slow`/`:js`) en la config de RSpec.
 | solo unit | `bundle exec rake spec:unit` | `spec/unit/**/*_spec.rb` |
 | solo integration | `bundle exec rake spec:integration` | `spec/integration/**/*_spec.rb` (requiere broker) |
 | Minitest legacy | `bundle exec rake test` | `test/**/*_test.rb` |
-| CI | `.github/workflows/main.yml` → `bundle exec rake` | matrix Ruby `3.4.4`, `ruby/setup-ruby@v1` + `bundler-cache`, on push `main` + PR |
+| CI | `.github/workflows/main.yml` → `bundle exec rake` | matrix Ruby `3.4`, `ruby/setup-ruby@v1` + `bundler-cache`, on push `main` + PR |
 
 > Todas las tareas RSpec corren con `--require spec_helper` (`Rakefile`).
 
