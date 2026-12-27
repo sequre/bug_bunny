@@ -122,6 +122,49 @@ RSpec.describe BugBunny::Producer do
       end
     end
 
+    describe '#rpc — la sesión reemplaza el canal' do
+      let(:listeners) { {} }
+      let(:rpc_session) { instance_double(BugBunny::Session) }
+      let(:rpc_producer) { described_class.new(rpc_session) }
+
+      def build_channel(name)
+        double(name).tap do |channel|
+          allow(channel).to receive(:basic_consume) { |*_args, &block| listeners[channel] = block }
+        end
+      end
+
+      # Como el broker: la respuesta llega sólo al consumidor del canal por el que salió el pedido.
+      def use_channel(channel)
+        exchange = double('exchange')
+        allow(exchange).to receive(:publish) do |_payload, opts|
+          props = double('props', correlation_id: opts[:correlation_id], headers: {})
+          listeners[channel]&.call(nil, props, '{"status":200}')
+        end
+        allow(rpc_session).to receive_messages(channel: channel, exchange: exchange)
+      end
+
+      def rpc
+        request = BugBunny::Request.new('ping')
+        request.exchange = 'x'
+        request.method = :get
+        request.timeout = 0.2
+        rpc_producer.rpc(request)
+      end
+
+      it 'se suscribe una vez por canal y recibe la respuesta en el nuevo (#81)' do
+        first = build_channel('first')
+        second = build_channel('second')
+
+        use_channel(first)
+        2.times { expect(rpc).to eq('status' => 200) }
+        use_channel(second)
+        2.times { expect(rpc).to eq('status' => 200) }
+
+        expect(first).to have_received(:basic_consume).once
+        expect(second).to have_received(:basic_consume).once
+      end
+    end
+
     describe '#rpc — log events incluyen campos OTel' do
       let(:fake_exchange) { double('exchange') }
       let(:mock_channel) do

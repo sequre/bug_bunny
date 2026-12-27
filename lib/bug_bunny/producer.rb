@@ -34,7 +34,7 @@ module BugBunny
       # Mapa thread-safe para correlacionar IDs de petición con sus futuros (IVars)
       @pending_requests = Concurrent::Map.new
       @reply_listener_mutex = Mutex.new
-      @reply_listener_started = false
+      @reply_channel = nil
     end
 
     # Envía un mensaje de forma asíncrona (Fire-and-Forget).
@@ -398,20 +398,25 @@ module BugBunny
 
     # Inicia el consumidor de respuestas RPC de forma perezosa (Lazy Initialization).
     #
+    # El consumidor de `amq.rabbitmq.reply-to` vive en el canal donde se creó: si la
+    # sesión reemplazó el canal (p. ej. tras un error de canal), hay que suscribirse de nuevo.
+    # La reconexión automática de Bunny conserva el canal y recupera el consumidor.
+    #
     # Utiliza un patrón de "Double-Checked Locking" con Mutex para asegurar que
-    # solo se crea un listener por instancia de Producer.
+    # solo se crea un listener por canal.
     #
     # @return [void]
     def ensure_reply_listener!
-      return if @reply_listener_started
+      channel = @session.channel
+      return if @reply_channel.equal?(channel)
 
       @reply_listener_mutex.synchronize do
-        return if @reply_listener_started
+        return if @reply_channel.equal?(channel)
 
         safe_log(:debug, 'producer.reply_listener_start')
 
         # Consumimos sin ack (auto-ack) porque reply-to no soporta acks manuales de forma estándar
-        @session.channel.basic_consume('amq.rabbitmq.reply-to', '', true, false, nil) do |_, props, body|
+        channel.basic_consume('amq.rabbitmq.reply-to', '', true, false, nil) do |_, props, body|
           cid = props.correlation_id.to_s
           if (future = @pending_requests[cid])
             future.set({ body: body, headers: props.headers || {} })
@@ -419,7 +424,7 @@ module BugBunny
             safe_log(:warn, 'producer.rpc_response_orphaned', correlation_id: cid)
           end
         end
-        @reply_listener_started = true
+        @reply_channel = channel
       end
     end
   end
