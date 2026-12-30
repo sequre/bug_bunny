@@ -1,15 +1,17 @@
 # Test — bug_bunny
 
 > meta: artefacto test · RFC-013 · generado `arch-structure` (§a-§d) +
-> `arch-enrich` (§e-§h) · anclado a `7bf1da7`, `Rakefile`, `bug_bunny.gemspec`,
+> `arch-enrich` (§e-§h) · anclado a `25ac5fa`, `Rakefile`, `bug_bunny.gemspec`,
 > `spec/spec_helper.rb`, `spec/support/integration_helper.rb`,
-> `.github/workflows/main.yml`, `CHANGELOG.md` · fecha 2026-07-22 · cobertura:
+> `.github/workflows/main.yml`, `CHANGELOG.md` · fecha 2026-12-30 · cobertura:
 > §a-§d (estructura) + §e-§h (enrich, anclado a specs/CHANGELOG) completas.
-> Incremento 2026-12-23 (#85): versión de Ruby del CI (3.4.4 → 3.4), del árbol de este PR: re-anclar al SHA del squash al mergear.
+> Incremento 2026-12-23 (#85): versión de Ruby del CI (3.4.4 → 3.4), en `563c857`.
+> Incremento 2026-12-30 (#82): `reply_listener_spec`, conteos y las filas del incidente en §f y §g, contra `25ac5fa`;
+> lo demás no se volvió a verificar. Escrito por el agente, sin verificación humana todavía.
 
 ## 1. Resumen
 
-Suite principal **RSpec** (`spec/`, 23 specs: 16 unit + 7 integration). Tarea
+Suite principal **RSpec** (`spec/`, 24 specs: 16 unit + 8 integration). Tarea
 `:test` legacy de **Minitest** (`test/`, 2 archivos) fuera del default y del CI.
 CI corre `bundle exec rake` (= `:spec`) en Ruby 3.4. Sin coverage tool
 configurado.
@@ -21,7 +23,7 @@ configurado.
 | framework | dir | nivel | nº | propósito |
 |---|---|---|---|---|
 | **RSpec** `~> 3.0` | `spec/unit/` | unit | 16 | client/session pool, configuration, consumer, producer, controller, raise_error, remote_error, request, route, observability, otel, resource, middleware, `extra_top_level_params` (hook de params hermanos en `Resource#save`) |
-| **RSpec** | `spec/integration/` | integration | 7 | client, consumer_middleware, controller, error_handling, infrastructure, publisher_confirms, resource — **requieren RabbitMQ real** (usan `BugBunny.create_connection` + pool) |
+| **RSpec** | `spec/integration/` | integration | 8 | client, consumer_middleware, controller, error_handling, infrastructure, publisher_confirms, reply_listener, resource — **requieren RabbitMQ real** (usan `BugBunny.create_connection` + pool) |
 | **Minitest** `~> 5.0` (+ `mocha`, `minitest-reporters`) | `test/integration/` | integration (legacy) | 2 | `manual_client_test.rb`, `infrastructure_test.rb` — tarea `:test`, **no** en default ni CI |
 
 Sin tags declarados (`:slow`/`:js`) en la config de RSpec.
@@ -59,7 +61,7 @@ umbral de coverage declarado.
 ### e. Gaps de cobertura
 
 - **Integration specs no corren en CI:** `main.yml` no declara servicio RabbitMQ;
-  las 7 integration specs **se skipean** vía `rabbitmq_available?`
+  las 8 integration specs **se skipean** vía `rabbitmq_available?`
   (`spec/support/integration_helper.rb:14`, ver `publisher_confirms_spec.rb:10`).
   En CI solo se ejercitan las **16 unit specs** → el contrato AMQP real (publish/
   consume/confirms contra broker) **no se valida en pipeline**, solo localmente
@@ -76,6 +78,7 @@ umbral de coverage declarado.
 | **Errores RFC-020** (status→excepción, materia prima) | `raise_error_spec`, `remote_error_spec`, `communication_error_wrapping_spec`, `error_handling_spec` (integration) | **bien cubierto** (unit) |
 | **Consumed RFC-018** (Bunny::Exception→`CommunicationError`) | `communication_error_wrapping_spec`, `client_session_pool_spec` | cubierto (unit) |
 | **Config RFC-012** (validaciones de `Configuration`) | `configuration_spec` | cubierto |
+| **RPC tras cambiar el canal** (#81; en 5.1.x, #82) | `producer_spec` (unit), `reply_listener_spec` (integration: error de canal y reconexión de Bunny) | cubierto; la parte integration skipea sin broker. Los dos casos de error de canal fallan contra el `producer.rb` de la 5.1.1 (#84) |
 | **Confirms** (`PublishNacked`/`PublishUnroutable`) | `producer_spec`, `publisher_confirms_spec` (integration) | parcial en CI (la parte integration skipea sin broker) |
 | **Operaciones/routing** (RFC-003, capa F2) | `route_spec`, `request_spec`, `controller_spec`, `controller_after_action_spec`, `resource_spec` | cubierto (unit) |
 
@@ -84,6 +87,7 @@ umbral de coverage declarado.
 | incidente | test de regresión | ancla |
 |---|---|---|
 | **#52** (`status`/`raw_response` en toda la jerarquía + hardening de `format_error_message`) | `raise_error_spec` — comentarios explícitos "Alcance issue #52" | `spec/unit/raise_error_spec.rb:59,120,169` |
+| **#81** (en 5.1.x, #82: tras un error de canal, los RPC siguientes no recibían respuesta) | `producer_spec` — "se suscribe una vez por canal y recibe la respuesta en el nuevo"; `reply_listener_spec` (integration, requiere broker) | `spec/unit/producer_spec.rb:154` · `spec/integration/reply_listener_spec.rb:36` |
 | **#49** (leak de `Bunny::TCPConnectionFailedForAllHosts` en `try_create`) | `communication_error_wrapping_spec` — "Client#publish — TCP fail en try_create (issue #49 caso original)" | `spec/unit/communication_error_wrapping_spec.rb:41` |
 
 ### h. PII en fixtures / factories

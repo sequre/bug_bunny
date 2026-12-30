@@ -1,6 +1,6 @@
 # Comportamiento — bug_bunny
 
-> meta: artefacto `comportamiento` · RFC-007 (cadencia incremental default / completo on-demand) · generado dev-enrich 1.3.0 (backfill on-demand) · anclado a `94de2b4` · cobertura: completa (6 flujos) · verificado por humano 2026-05-18 (base) · 2026-05-26 (refresco scoped: contrato de error wrapping post-#49)
+> meta: artefacto `comportamiento` · RFC-007 (cadencia incremental default / completo on-demand) · generado dev-enrich 1.3.0 (backfill on-demand) · anclado a `94de2b4` · cobertura: completa (6 flujos) · verificado por humano 2026-05-18 (base) · 2026-05-26 (refresco scoped: contrato de error wrapping post-#49) — incremento 2026-12-30 (#82, flujo «RPC síncrono»: re-suscripción al cambiar el canal, traído de `main`; las citas de ese flujo son contra `25ac5fa`): escrito por el agente, **sin verificación humana todavía**
 
 ## 1. Resumen
 
@@ -50,7 +50,9 @@ sequenceDiagram
     P-->>CL: response hidratada
     Note over P: bloqueo L122 · timeout → RequestTimeout L124
 ```
-Contexto: `client.rb:97-101` → `producer.rb:103-134` (bloqueo L122) → reply listener `producer.rb:405-424` → `consumer.rb:247,272-293`.
+Contexto: `client.rb:97-101` → `producer.rb:103-134` (bloqueo L122) → reply listener `producer.rb:409-429` → `consumer.rb:247,272-293`.
+
+**Si el canal cambia:** el consumidor de respuestas vive en el canal donde se creó. Cuando un error de canal hace que `Session#channel` abra otro (`session.rb:92-106`), el RPC siguiente se suscribe de nuevo antes de publicar (`producer.rb:409-429`). Ante un corte de red, Bunny recupera el mismo canal con su consumidor y no hay segunda suscripción. **Límite:** si el canal cae después de la suscripción, ese RPC falla y el siguiente ya responde. Falla con `CommunicationError` si el error salta al declarar el exchange o al publicar, y con `RequestTimeout` si el mensaje sale pero la respuesta no llega.
 
 ### Flujo: Fire-and-forget
 Publica y retorna `{ 'status' => 202 }` sin esperar broker ni consumer.

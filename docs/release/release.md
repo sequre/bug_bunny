@@ -2,9 +2,9 @@
 
 > meta: artefacto release · RFC-014 (`accepted`) · generado por `arch-structure`
 > + `arch-enrich` (híbrido RFC-014 §2; nació como piloto manual #51, re-anclado
-> a la RFC vigente) · anclado a `5697541`
+> a la RFC vigente) · anclado a `25ac5fa`; la versión 5.1.2 la pone el commit de release
 > (`.github/workflows/release.yml`, `*.gemspec`, `lib/bug_bunny/version.rb`,
-> `CHANGELOG.md`) · fecha 2026-07-31 · cobertura:
+> `CHANGELOG.md`) · fecha 2026-12-30 · cobertura:
 > completa (régimen gema: build→publish, §e/f/g n/a).
 
 ## 1. Resumen
@@ -21,9 +21,9 @@ out-of-repo).
 
 ### a. Hecho verificable
 
-- **Convención de versión:** SemVer `vX.X.X`. Actual: **5.1.1**.
-- **Source of truth:** tag remoto (`v5.1.1`) + **triple mirror**
-  `lib/bug_bunny/version.rb` (`VERSION = '5.1.1'`) ← `bug_bunny.gemspec:7`
+- **Convención de versión:** SemVer `vX.X.X`. Actual: **5.1.2**.
+- **Source of truth:** tag remoto (`v5.1.2`) + **triple mirror**
+  `lib/bug_bunny/version.rb` (`VERSION = '5.1.2'`) ← `bug_bunny.gemspec:7`
   (`spec.version = BugBunny::VERSION`).
 - **Changelog canónico:** `CHANGELOG.md` único.
 - **Patrón de trigger:** `gema-tag` (patrón 1).
@@ -33,8 +33,8 @@ out-of-repo).
 ### b. Versionado
 
 - **Convención:** SemVer `vX.X.X` (**con `v`** — distinto al servicio).
-- **Source of truth:** tag remoto canónico (`git tag --sort=-v:refname` →
-  `v5.1.1`).
+- **Source of truth:** tag remoto canónico (en esta rama de mantenimiento,
+  `git tag -l 'v5.1.*' --sort=-v:refname` → `v5.1.2`; sin el filtro devuelve la 6.x).
 - **Mirror:** `lib/bug_bunny/version.rb` (`VERSION`), leído por
   `bug_bunny.gemspec:7` (`spec.version = BugBunny::VERSION`).
   `required_ruby_version >= 2.6.0` (`bug_bunny.gemspec:17`).
@@ -60,7 +60,7 @@ out-of-repo).
   `gem push *.gem` (auth `secrets.RUBYGEMS_API_KEY`). Auditable y versionado con
   el código; se ancla a `file:line`, no se referencia como caja negra.
 - **Consumo:** los servicios la pinnean por versión (`gem "bug_bunny", "~> X.Y.0"`,
-  hoy `~> 5.1.0`) desde RubyGems — **no** git-source.
+  el de cada uno, en §h) desde RubyGems — **no** git-source.
 
 ### e. Deploy / publish
 
@@ -85,9 +85,9 @@ procedimiento per-repo porque no vive acá. Una versión yankeada se anotaría e
   `>= 5.1.0, < 5.2.0`, así que un minor **no entra** sin editar el `Gemfile`.
   Consecuencia operativa: un fix publicado como **patch** lo toman con
   `bundle update bug_bunny`; uno publicado como **minor** requiere tocar el pin
-  en cada consumidor. Estado hoy: `box_manager_service` y `box_radius_manager`
-  en `~> 5.1.0`; `box_acs_manager` y `box_cluster_manager` todavía en
-  `~> 4.19.0` (bumps pendientes). Un cambio de contrato del gem (ej. el
+  en cada consumidor. Al 2026-12-30, `box_manager_service` pide
+  `~> 5.1.1`, y `box_radius_manager`, `box_acs_manager` y `box_cluster_manager`,
+  `~> 5.1.0`: los cuatro están en la 5.1.1 y pueden tomar la 5.1.2. Un cambio de contrato del gem (ej. el
   behavior-change de `4.18.0` — `Bunny::Exception` → `CommunicationError`, o la
   eliminación de `BugBunny::SecurityError` en `5.0.0`) obliga a los consumidores
   a migrar; el `CHANGELOG.md` lo documenta como breaking note. **Orden de
