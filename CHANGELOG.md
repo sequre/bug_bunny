@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [5.1.2] - 2026-12-30
+
+> Versión de mantenimiento de la serie 5.1. **Las versiones 5.2.0 a 6.0.0 no tienen este arreglo:** quien suba a una de ellas desde la 5.1.2 lo pierde.
 
 ### Correcciones
 - **Después de un error de canal, los RPC siguientes de esa conexión vuelven a recibir su respuesta.** El `Producer` se suscribía una sola vez a `amq.rabbitmq.reply-to`; si la sesión reemplazaba el canal (p. ej. por un `PRECONDITION_FAILED` o un exchange borrado), todos los RPC que salían por esa conexión terminaban en `BugBunny::RequestTimeout` hasta reiniciar el proceso. Ahora se suscribe de nuevo cuando el canal cambia. La reconexión automática de Bunny no cambia: conserva el canal y un solo consumidor. (#82) — @Pslp
