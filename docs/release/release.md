@@ -9,6 +9,8 @@
 > versión actual y los pines de los consumidores (§h), re-medidos; escrito por el agente, sin
 > verificación humana todavía. Incremento 2026-11-18 (release 5.4.0): versión actual; los pines de §h
 > no se re-midieron. Incremento 2026-12-02 (release 6.0.0): versión actual; los pines de §h no se re-midieron.
+> Incremento 2026-12-30 (#88, 5.1.2): línea de mantenimiento 5.1.x (§b) y pines de los cuatro consumidores de
+> 5.x (§h), re-medidos; escrito por el agente, sin verificación humana todavía.
 
 ## 1. Resumen
 
@@ -43,6 +45,10 @@ out-of-repo).
   `required_ruby_version >= 2.6.0` (`bug_bunny.gemspec:17`).
 - **Política de divergencia:** `gem-release` lee el tag remoto; si `version.rb`
   difiere → warn (posible release sin taguear). El bump se calcula sobre el tag.
+- **Línea de mantenimiento:** la 5.1.x se publica desde `release/5.1.x`, con el mismo workflow (el tag
+  `v*` alcanza, esté en la rama que esté). Un patch de esa línea puede salir después de una versión mayor
+  —la 5.1.2 es posterior a la 6.0.0— y no cambia la versión actual de `main`. Ahí la versión de partida es
+  el último tag `v5.1.*`, no el más alto del repo. Su entrada de `CHANGELOG.md` se copia a `main`.
 
 ### c. Changelog
 
@@ -91,7 +97,9 @@ procedimiento per-repo porque no vive acá. Una versión yankeada se anotaría e
   en cada consumidor. Estado medido el 2026-10-16 (Gemfile y Gemfile.lock del default de cada clon del
   workspace): `box_manager_service` en `~> 5.1.1`; `box_acs_manager`,
   `box_cluster_manager` y `box_radius_manager` en `~> 5.1.0`, los cuatro con 5.1.1 en el lock — o sea que
-  **ni 5.2.0 ni 5.3.0 le entran a ninguno** sin tocar el pin. `agent` sigue en `~> 4.11.1`, y el resto de
+  **ni 5.2.0 ni 5.3.0 le entran a ninguno** sin tocar el pin. Re-medido el 2026-12-30 en el default de cada
+  repo, sólo esos cuatro: igual. **La 5.1.2 sí les entra** con `bundle update bug_bunny`; subir de ahí a una
+  versión entre la 5.2.0 y la 6.0.0 pierde el arreglo de #81. `agent` sigue en `~> 4.11.1`, y el resto de
   los consumidores (`olt_*`, `*_invoice_service`, `notification_sms_service`, `wispro_box_server`,
   `wispro_lan`) en la línea 0.2.x. *(El 2026-09-29 la medición daba lo mismo para los cuatro de 5.x.)* Un cambio de contrato del gem (ej. el
   behavior-change de `4.18.0` — `Bunny::Exception` → `CommunicationError`, o la

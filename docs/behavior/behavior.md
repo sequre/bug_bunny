@@ -50,7 +50,7 @@ sequenceDiagram
     P->>P: @pending_requests[cid].set → IVar resuelve
     P->>P: on_rpc_reply · parse_response
     P-->>CL: response hidratada
-    Note over P: bloqueo L122 · timeout → RequestTimeout L124
+    Note over P: bloqueo L122 · timeout → RequestTimeout L124 · error de canal → CommunicationError
 ```
 Contexto: `client.rb:97-101` → `producer.rb:103-134` (bloqueo L122) → reply listener `producer.rb:409-429` → `consumer.rb:400,425-446`.
 
