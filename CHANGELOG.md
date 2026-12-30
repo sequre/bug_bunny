@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Correcciones
-- **Después de un error de canal, los RPC siguientes de esa conexión vuelven a recibir su respuesta.** El `Producer` se suscribía una sola vez a `amq.rabbitmq.reply-to`; si la sesión reemplazaba el canal (p. ej. por un `PRECONDITION_FAILED` o un exchange borrado), todos los RPC que salían por esa conexión terminaban en `BugBunny::RequestTimeout` hasta reiniciar el proceso. Ahora se suscribe de nuevo cuando el canal cambia. La reconexión automática de Bunny no cambia: conserva el canal y un solo consumidor. (#81) — @Pslp
+- **Después de un error de canal, los RPC siguientes de esa conexión vuelven a recibir su respuesta.** El `Producer` se suscribía una sola vez a `amq.rabbitmq.reply-to`; si la sesión reemplazaba el canal (p. ej. por un `PRECONDITION_FAILED` o un exchange borrado), todos los RPC que salían por esa conexión terminaban en `BugBunny::RequestTimeout` hasta reiniciar el proceso. Ahora se suscribe de nuevo cuando el canal cambia. La reconexión automática de Bunny no cambia: conserva el canal y un solo consumidor. El mismo arreglo salió en la 5.1.2. (#81) — @Pslp
 
 ### Tests
 - `reply_listener_spec` (integración: error de canal y reconexión) y un caso nuevo en `producer_spec` (unitario). Los dos que prueban el error de canal fallan sin el arreglo. (#81) — @Pslp
@@ -65,6 +65,13 @@
 
 ### Tests
 - `configuration_spec` restaura la configuración original en vez de dejar una con defaults: los specs de integración que corrían después se conectaban como `guest` y quedaban *pending* como "RabbitMQ no disponible" aun con broker, según el seed (#65). — @gedera
+
+## [5.1.2] - 2026-12-30
+
+> Versión de mantenimiento de la serie 5.1, publicada desde `release/5.1.x`. **Las versiones 5.2.0 a 6.0.0 no tienen este arreglo:** quien suba a una de ellas desde la 5.1.2 lo pierde. Vuelve en la próxima versión después de la 6.0.0.
+
+### Correcciones
+- **Después de un error de canal, los RPC siguientes de esa conexión vuelven a recibir su respuesta.** Es el arreglo de #81, llevado a la 5.1.x. (#82) — @Pslp
 
 ## [5.1.1] - 2026-07-31
 
