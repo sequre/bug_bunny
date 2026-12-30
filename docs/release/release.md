@@ -60,7 +60,7 @@ out-of-repo).
   `gem push *.gem` (auth `secrets.RUBYGEMS_API_KEY`). Auditable y versionado con
   el código; se ancla a `file:line`, no se referencia como caja negra.
 - **Consumo:** los servicios la pinnean por versión (`gem "bug_bunny", "~> X.Y.0"`,
-  hoy `~> 5.1.0`) desde RubyGems — **no** git-source.
+  el de cada uno, en §h) desde RubyGems — **no** git-source.
 
 ### e. Deploy / publish
 

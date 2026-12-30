@@ -52,7 +52,7 @@ sequenceDiagram
 ```
 Contexto: `client.rb:97-101` → `producer.rb:103-134` (bloqueo L122) → reply listener `producer.rb:409-429` → `consumer.rb:247,272-293`.
 
-**Si el canal cambia:** el consumidor de respuestas vive en el canal donde se creó. Cuando un error de canal hace que `Session#channel` abra otro (`session.rb:92-106`), el RPC siguiente se suscribe de nuevo antes de publicar (`producer.rb:409-429`). Ante un corte de red, Bunny recupera el mismo canal con su consumidor y no hay segunda suscripción. **Límite:** si el canal cae entre la suscripción y el publish, ese RPC termina en `RequestTimeout`; el siguiente ya responde.
+**Si el canal cambia:** el consumidor de respuestas vive en el canal donde se creó. Cuando un error de canal hace que `Session#channel` abra otro (`session.rb:92-106`), el RPC siguiente se suscribe de nuevo antes de publicar (`producer.rb:409-429`). Ante un corte de red, Bunny recupera el mismo canal con su consumidor y no hay segunda suscripción. **Límite:** si el canal cae después de la suscripción, ese RPC falla y el siguiente ya responde. Falla con `CommunicationError` si el error salta al declarar el exchange o al publicar, y con `RequestTimeout` si el mensaje sale pero la respuesta no llega.
 
 ### Flujo: Fire-and-forget
 Publica y retorna `{ 'status' => 202 }` sin esperar broker ni consumer.
